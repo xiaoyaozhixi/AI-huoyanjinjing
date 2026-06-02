@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第12课：卷积神经网络——AI的"火眼金睛"</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Microsoft YaHei', sans-serif; background: linear-gradient(135deg, #0a0a2e 0%, #1a1a4e 50%, #2a1a3e 100%); color: #fff; min-height: 100vh; overflow-x: hidden; }
+
+.app-container { max-width: 1200px; margin: 0 auto; padding: 10px; }
+
+/* 顶部导航 */
+.top-nav { display: flex; align-items: center; justify-content: space-between; padding: 15px 25px; background: rgba(255,255,255,0.08); border-radius: 16px; margin-bottom: 15px; backdrop-filter: blur(10px); }
+.nav-title { font-size: 22px; font-weight: bold; background: linear-gradient(90deg, #ff6b35, #ffd700, #ff4500); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.nav-steps { display: flex; gap: 6px; }
+.nav-step { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; cursor: pointer; transition: all 0.3s; border: 2px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.05); }
+.nav-step.active { background: linear-gradient(135deg, #ff6b35, #ff4500); border-color: #ffd700; transform: scale(1.15); box-shadow: 0 0 15px rgba(255,107,53,0.5); }
+.nav-step.completed { background: linear-gradient(135deg, #00c853, #00e676); border-color: #69f0ae; }
+.nav-step:hover { transform: scale(1.1); }
+
+/* 页面容器 */
+.page { display: none; animation: fadeIn 0.5s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+/* 故事卡片 */
+.story-card { background: linear-gradient(135deg, rgba(255,107,53,0.15), rgba(255,215,0,0.1)); border: 1px solid rgba(255,215,0,0.3); border-radius: 20px; padding: 25px; margin-bottom: 20px; position: relative; overflow: hidden; }
+.story-card::before { content: ''; position: absolute; top: -50%; right: -50%; width: 100%; height: 100%; background: radial-gradient(circle, rgba(255,215,0,0.1) 0%, transparent 70%); }
+.story-header { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+.story-avatar { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; background: linear-gradient(135deg, #ff6b35, #ffd700); box-shadow: 0 0 20px rgba(255,107,53,0.4); }
+.story-name { font-size: 18px; font-weight: bold; color: #ffd700; }
+.story-text { font-size: 15px; line-height: 1.8; color: #e0e0e0; padding-left: 75px; }
+.story-text .highlight { color: #ffd700; font-weight: bold; }
+.story-text .keyword { color: #ff6b35; font-weight: bold; background: rgba(255,107,53,0.15); padding: 2px 8px; border-radius: 4px; }
+
+/* 实验区域 */
+.experiment-area { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 25px; margin-bottom: 20px; }
+.exp-title { font-size: 20px; font-weight: bold; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+.exp-title .icon { font-size: 28px; }
+.exp-title .text { background: linear-gradient(90deg, #00bcd4, #4dd0e1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+/* 画布区域 */
+.canvas-row { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin: 15px 0; }
+.canvas-box { text-align: center; }
+.canvas-box canvas { border: 2px solid rgba(255,255,255,0.2); border-radius: 12px; background: #111; image-rendering: pixelated; }
+.canvas-label { margin-top: 8px; font-size: 13px; color: #aaa; }
+
+/* 按钮 */
+.btn { padding: 10px 24px; border: none; border-radius: 25px; font-size: 14px; font-weight: bold; cursor: pointer; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px; }
+.btn-primary { background: linear-gradient(135deg, #ff6b35, #ff4500); color: #fff; box-shadow: 0 4px 15px rgba(255,69,0,0.3); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255,69,0,0.5); }
+.btn-secondary { background: linear-gradient(135deg, #00bcd4, #0097a7); color: #fff; box-shadow: 0 4px 15px rgba(0,188,212,0.3); }
+.btn-secondary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,188,212,0.5); }
+.btn-success { background: linear-gradient(135deg, #4caf50, #2e7d32); color: #fff; box-shadow: 0 4px 15px rgba(76,175,80,0.3); }
+.btn-success:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(76,175,80,0.5); }
+.btn-gold { background: linear-gradient(135deg, #ffd700, #ffaa00); color: #333; box-shadow: 0 4px 15px rgba(255,215,0,0.3); }
+.btn-small { padding: 6px 16px; font-size: 12px; }
+.btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin: 15px 0; justify-content: center; }
+
+/* 控制面板 */
+.control-panel { display: flex; gap: 15px; flex-wrap: wrap; align-items: center; margin: 15px 0; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 12px; }
+.control-item { display: flex; align-items: center; gap: 8px; }
+.control-item label { font-size: 13px; color: #aaa; white-space: nowrap; }
+.control-item select, .control-item input[type="range"] { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 13px; }
+.control-item select { min-width: 120px; }
+.control-item select option { background: #1a1a4e; color: #fff; }
+input[type="range"] { -webkit-appearance: none; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.2); outline: none; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #ff6b35; cursor: pointer; }
+
+/* 网格展示 */
+.grid-display { display: inline-grid; gap: 2px; margin: 10px; }
+.grid-cell { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; border-radius: 4px; transition: all 0.3s; }
+.grid-small .grid-cell { width: 30px; height: 30px; font-size: 10px; }
+
+/* 特征图展示 */
+.feature-maps { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; }
+.feature-map-card { text-align: center; background: rgba(0,0,0,0.3); border-radius: 12px; padding: 10px; }
+.feature-map-card canvas { border-radius: 8px; }
+.feature-map-card .fm-label { font-size: 11px; color: #aaa; margin-top: 5px; }
+
+/* CNN架构图 */
+.cnn-arch { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 20px 10px; justify-content: center; flex-wrap: wrap; }
+.cnn-layer { background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 12px; text-align: center; min-width: 90px; transition: all 0.3s; cursor: pointer; }
+.cnn-layer:hover, .cnn-layer.active { border-color: #ff6b35; background: rgba(255,107,53,0.15); transform: scale(1.05); }
+.cnn-layer .layer-icon { font-size: 24px; margin-bottom: 5px; }
+.cnn-layer .layer-name { font-size: 11px; color: #aaa; }
+.cnn-layer .layer-size { font-size: 10px; color: #666; margin-top: 3px; }
+.cnn-arrow { font-size: 20px; color: #555; }
+
+/* 信息提示 */
+.info-box { background: rgba(0,188,212,0.1); border: 1px solid rgba(0,188,212,0.3); border-radius: 12px; padding: 15px; margin: 15px 0; }
+.info-box .info-title { font-size: 14px; font-weight: bold; color: #4dd0e1; margin-bottom: 8px; }
+.info-box .info-content { font-size: 13px; color: #b0bec5; line-height: 1.7; }
+
+/* 互动问答 */
+.quiz-area { background: rgba(156,39,176,0.1); border: 1px solid rgba(156,39,176,0.3); border-radius: 16px; padding: 20px; margin: 20px 0; }
+.quiz-question { font-size: 16px; font-weight: bold; color: #ce93d8; margin-bottom: 15px; }
+.quiz-options { display: flex; flex-direction: column; gap: 10px; }
+.quiz-option { padding: 12px 20px; background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.15); border-radius: 12px; cursor: pointer; transition: all 0.3s; font-size: 14px; }
+.quiz-option:hover { border-color: #ce93d8; background: rgba(156,39,176,0.1); }
+.quiz-option.correct { border-color: #4caf50; background: rgba(76,175,80,0.2); }
+.quiz-option.wrong { border-color: #f44336; background: rgba(244,67,54,0.2); }
+.quiz-feedback { margin-top: 15px; padding: 12px; border-radius: 10px; font-size: 14px; display: none; }
+
+/* 比较面板 */
+.compare-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.compare-side { background: rgba(0,0,0,0.2); border-radius: 12px; padding: 15px; text-align: center; }
+.compare-side h4 { color: #4dd0e1; margin-bottom: 10px; font-size: 14px; }
+
+/* 进度条 */
+.progress-bar { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; margin: 10px 0; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; background: linear-gradient(90deg, #ff6b35, #ffd700); }
+
+/* 像素编辑器 */
+.pixel-editor { display: inline-grid; gap: 1px; background: rgba(255,255,255,0.1); padding: 5px; border-radius: 8px; }
+.pixel-cell { width: 28px; height: 28px; border-radius: 3px; cursor: pointer; transition: background 0.1s; }
+
+/* 动画层 */
+.anim-container { position: relative; width: 100%; height: 200px; background: rgba(0,0,0,0.2); border-radius: 12px; overflow: hidden; margin: 15px 0; }
+
+/* 成就系统 */
+.achievement { position: fixed; top: 20px; right: 20px; background: linear-gradient(135deg, #ffd700, #ffaa00); color: #333; padding: 15px 25px; border-radius: 16px; font-weight: bold; z-index: 1000; transform: translateX(400px); transition: transform 0.5s ease; box-shadow: 0 5px 25px rgba(255,215,0,0.4); }
+.achievement.show { transform: translateX(0); }
+.achievement .ach-icon { font-size: 24px; margin-right: 8px; }
+
+/* 哪吒火焰动画 */
+@keyframes fireGlow { 0%, 100% { filter: drop-shadow(0 0 8px #ff6b35); } 50% { filter: drop-shadow(0 0 20px #ffd700); } }
+.fire-glow { animation: fireGlow 2s ease-in-out infinite; }
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,107,53,0.3); border-radius: 3px; }
+
+/* 分割线 */
+.divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(255,215,0,0.3), transparent); margin: 20px 0; }
+
+/* 数值显示 */
+.value-display { font-size: 24px; font-weight: bold; color: #ffd700; text-align: center; margin: 10px 0; }
+
+/* 步骤指示 */
+.step-indicator { display: flex; align-items: center; gap: 5px; margin-bottom: 10px; }
+.step-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.2); }
+.step-dot.active { background: #ff6b35; }
+
+/* 底部导航 */
+.bottom-nav { display: flex; justify-content: space-between; margin-top: 20px; padding: 15px; }
+
+/* 画板 */
+.draw-canvas-wrap { display: inline-block; border: 3px solid rgba(255,215,0,0.4); border-radius: 12px; overflow: hidden; cursor: crosshair; }
+
+/* 响应式 */
+@media (max-width: 768px) {
+  .compare-panel { grid-template-columns: 1fr; }
+  .canvas-row { flex-direction: column; align-items: center; }
+  .nav-title { font-size: 16px; }
+  .control-panel { flex-direction: column; }
+}
+
+/* 标签 */
+.tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: bold; margin: 2px; }
+.tag-orange { background: rgba(255,107,53,0.2); color: #ff6b35; border: 1px solid rgba(255,107,53,0.3); }
+.tag-cyan { background: rgba(0,188,212,0.2); color: #4dd0e1; border: 1px solid rgba(0,188,212,0.3); }
+.tag-green { background: rgba(76,175,80,0.2); color: #69f0ae; border: 1px solid rgba(76,175,80,0.3); }
+
+/* 卷积核编辑器 */
+.kernel-editor { display: inline-grid; gap: 3px; margin: 10px; }
+.kernel-input { width: 50px; height: 40px; text-align: center; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #ffd700; border-radius: 6px; font-size: 14px; font-weight: bold; }
+.kernel-input:focus { border-color: #ff6b35; outline: none; background: rgba(255,107,53,0.15); }
+
+/* 层可视化 */
+.layer-vis { display: flex; align-items: center; gap: 20px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 12px; margin: 10px 0; overflow-x: auto; }
+.layer-vis-item { text-align: center; flex-shrink: 0; }
+.layer-vis-item canvas { border-radius: 6px; border: 1px solid rgba(255,255,255,0.15); }
+
+/* 社会责任区 */
+.responsibility-card { background: linear-gradient(135deg, rgba(244,67,54,0.1), rgba(255,152,0,0.1)); border: 1px solid rgba(244,67,54,0.3); border-radius: 16px; padding: 20px; margin: 15px 0; }
+.resp-icon { font-size: 40px; text-align: center; margin-bottom: 10px; }
+.resp-title { font-size: 16px; font-weight: bold; color: #ff8a65; margin-bottom: 10px; text-align: center; }
+.resp-list { list-style: none; }
+.resp-list li { padding: 8px 0; font-size: 13px; color: #bcaaa4; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: flex-start; gap: 8px; }
+.resp-list li::before { content: '⚠️'; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="app-container">
+  <!-- 顶部导航 -->
+  <div class="top-nav">
+    <div class="nav-title">🔥 第12课：卷积神经网络——AI的"火眼金睛"</div>
+    <div class="nav-steps">
+      <div class="nav-step active" onclick="goToPage(0)" title="故事引入">1</div>
+      <div class="nav-step" onclick="goToPage(1)" title="认识卷积">2</div>
+      <div class="nav-step" onclick="goToPage(2)" title="卷积滤镜实验室">3</div>
+      <div class="nav-step" onclick="goToPage(3)" title="池化大作战">4</div>
+      <div class="nav-step" onclick="goToPage(4)" title="特征地图探险">5</div>
+      <div class="nav-step" onclick="goToPage(5)" title="搭建CNN">6</div>
+      <div class="nav-step" onclick="goToPage(6)" title="知识问答">7</div>
+      <div class="nav-step" onclick="goToPage(7)" title="总结与拓展">8</div>
+    </div>
+  </div>
+
+  <!-- ============ 第1页：故事引入 ============ -->
+  <div class="page active" id="page0">
+    <div class="story-card">
+      <div class="story-header">
+        <div class="story-avatar fire-glow">🔥</div>
+        <div>
+          <div class="story-name">哪吒</div>
+          <div style="font-size:12px;color:#aaa;">混天绑·风火轮·火尖枪</div>
+        </div>
+      </div>
+      <div class="story-text">
+        师父！我听说二郎神的<span class="keyword">火眼金睛</span>能一眼识别出妖怪的伪装，还能看穿千变万化！我也想要这种能力！🔥
+      </div>
+    </div>
+    <div class="story-card">
+      <div class="story-header">
+        <div class="story-avatar" style="background: linear-gradient(135deg, #7c4dff, #b388ff);">🧙</div>
+        <div>
+          <div class="story-name">太乙真人</div>
+          <div style="font-size:12px;color:#aaa;">乾元山金光洞</div>
+        </div>
+      </div>
+      <div class="story-text">
+        哈哈，哪吒啊，想修炼火眼金睛可不是一蹴而就的。让我告诉你秘诀——要分<span class="highlight">三步</span>来修炼：<br><br>
+        🔍 <span class="keyword">第一步：看局部细节</span>——先学会辨别边缘和纹理，这叫做<span class="highlight">"卷积"</span><br>
+        📦 <span class="keyword">第二步：抓关键信息</span>——学会忽略不重要的，保留精华，这叫做<span class="highlight">"池化"</span><br>
+        🧩 <span class="keyword">第三步：组合特征</span>——把眼睛、鼻子、嘴巴组合起来认出是谁的脸，这叫做<span class="highlight">"全连接"</span><br><br>
+        现代的AI也是用同样的方法来"看懂"图片的，我们叫它——<span class="keyword">卷积神经网络（CNN）</span>！
+      </div>
+    </div>
+    <div class="story-card">
+      <div class="story-header">
+        <div class="story-avatar fire-glow">🔥</div>
+        <div><div class="story-name">哪吒</div></div>
+      </div>
+      <div class="story-text">
+        太酷了！那我们赶紧开始修炼吧！💪 先从"看局部细节"开始！
+      </div>
+    </div>
+
+    <div class="info-box">
+      <div class="info-title">💡 你知道吗？</div>
+      <div class="info-content">
+        我们每天使用的<strong>美颜相机、人脸解锁、自动驾驶</strong>背后，都有卷积神经网络（CNN）在帮忙！它就像AI的"眼睛"，能让计算机"看懂"图片中的内容。今天我们就来揭秘它的工作原理！
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <div></div>
+      <button class="btn btn-primary" onclick="goToPage(1)">开始修炼 🔥 →</button>
+    </div>
+  </div>
+
+  <!-- ============ 第2页：认识卷积 ============ -->
+  <div class="page" id="page1">
+    <div class="story-card">
+      <div class="story-header">
+        <div class="story-avatar" style="background: linear-gradient(135deg, #7c4dff, #b388ff);">🧙</div>
+        <div><div class="story-name">太乙真人讲解</div></div>
+      </div>
+      <div class="story-text">
+        哪吒，修炼火眼金睛的第一步是学会"<span class="keyword">卷积</span>"。想象你用一个小小的<span class="highlight">放大镜</span>在图片上滑动，每到一个位置就仔细观察局部细节——这就是卷积的过程！<br><br>
+        这个放大镜就叫做 <span class="keyword">卷积核（滤镜）</span>，不同的卷积核能发现不同的特征：边缘、纹理、颜色变化……
+      </div>
+    </div>
+
+    <div class="experiment-area">
+      <div class="exp-title">
+        <span class="icon">🎮</span>
+        <span class="text">互动演示：卷积是怎么计算的？</span>
+      </div>
+      <p style="font-size:13px;color:#aaa;margin-bottom:15px;">点击"下一步"按钮，看卷积核如何在图像上滑动并计算输出值</p>
+
+      <div class="canvas-row" style="align-items:flex-start;">
+        <div>
+          <div style="text-align:center;margin-bottom:8px;font-size:14px;color:#4dd0e1;">📷 输入图像 (5×5)</div>
+          <div id="inputGrid" class="grid-display" style="grid-template-columns:repeat(5,1fr);"></div>
+        </div>
+        <div style="display:flex;align-items:center;font-size:30px;color:#555;">×</div>
+        <div>
+          <div style="text-align:center;margin-bottom:8px;font-size:14px;color:#ff6b35;">🔍 卷积核 (3×3)</div>
+          <div id="kernelGrid" class="grid-display grid-small" style="grid-template-columns:repeat(3,1fr);"></div>
+        </div>
+        <div style="display:flex;align-items:center;font-size:30px;color:#555;">=</div>
+        <div>
+          <div style="text-align:center;margin-bottom:8px;font-size:14px;color:#69f0ae;">✨ 输出 (3×3)</div>
+          <div id="outputGrid" class="grid-display" style="grid-template-columns:repeat(3,1fr);"></div>
+        </div>
+      </div>
+
+      <div id="convCalcDetail" style="text-align:center;font-size:13px;color:#aaa;min-height:40px;margin:10px 0;"></div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="stepConvolution()">下一步 ▶</button>
+        <button class="btn btn-secondary" onclick="resetConvDemo()">重新开始 🔄</button>
+        <button class="btn btn-gold btn-small" onclick="autoConvolution()">自动播放 ⏩</button>
+      </div>
+
+      <div class="progress-bar"><div id="convProgress" class="progress-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="info-box">
+      <div class="info-title">🎯 关键概念</div>
+      <div class="info-content">
+        <span class="tag tag-orange">卷积核</span> 就像一个小小的"特征探测器"，在图片上滑动<br>
+        <span class="tag tag-cyan">卷积操作</span> 把卷积核覆盖区域的像素值与卷积核的权重相乘，再求和<br>
+        <span class="tag tag-green">输出特征图</span> 记录了图片中各个位置的特征强度
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="btn btn-secondary" onclick="goToPage(0)">← 上一页</button>
+      <button class="btn btn-primary" onclick="goToPage(2)">进入卷积滤镜实验室 🔬 →</button>
+    </div>
+  </div>
+
+  <!-- ============ 第3页：卷积滤镜实验室 ============ -->
+  <div class="page" id="page2">
+    <div class="story-card">
+      <div class="story-header">
+        <div class="story-avatar fire-glow">🔥</div>
+        <div><div class="story-name">哪吒</div></div>
+      </div>
+      <div class="story-text">
+        师父，我想试试不同的"放大镜"会看到什么不同的东西！🔍
+      </div>
+    </div>
+
+    <div class="experiment-area">
+      <div class="exp-title">
+        <span class="icon">🔬</span>
+        <span class="text">实验1：卷积滤镜实验室</span>
+      </div>
+
+      <div class="control-panel">
+        <div class="control-item">
+          <label>🖼️ 选择图片：</label>
+          <select id="imageSelect" onchange="changeImage()">
+            <option value="cat">🐱 小猫</option>
+            <option value="house">🏠 房子</option>
+            <option value="star">⭐ 星星</option>
+            <option value="face">😊 笑脸</option>
+            <option value="arrow">➡️ 箭头</option>
+          </select>
+        </div>
+        <div class="control-item">
+          <label>🔍 选择滤镜：</label>
+          <select id="filterSelect" onchange="applyFilter()">
+            <option value="none">原图</option>
+            <option value="edgeH">水平边缘检测</option>
+            <option value="edgeV">垂直边缘检测</option>
+            <option value="edgeAll">全方向边缘检测</option>
+            <option value="sharpen">锐化</option>
+            <option value="blur">模糊（平滑）</option>
+            <option value="emboss">浮雕</option>
+            <option value="custom">✏️ 自定义卷积核</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="canvas-row">
+        <div class="canvas-box">
+          <canvas id="origCanvas" width="200" height="200"></canvas>
+          <div class="canvas-label">📷 原始图片</div>
+        </div>
+        <div class="canvas-box">
+          <canvas id="filteredCanvas" width="200" height="200"></canvas>
+          <div class="canvas-label">✨ 滤镜效果</div>
+        </div>
+      </div>
+
+      <div id="kernelDisplay" style="text-align:center;margin:15px 0;">
+        <div style="font-size:14px;color:#ff6b35;margin-bottom:8px;">当前卷积核：</div>
+        <div id="currentKernelGrid"></div>
+      </div>
+
+      <div id="customKernelArea" style="display:none;text-align:center;margin:15px 0;">
+        <div style="font-size:14px;color:#ffd700;margin-bottom:8px;">✏️ 自定义你的卷积核（点击格子修改数值）：</div>
+        <div class="kernel-editor" id="customKernelEditor" style="grid-template-columns:repeat(3,1fr);"></div>
+        <br>
+        <button class="btn btn-gold btn-small" onclick="applyCustomKernel()">应用自定义卷积核 ✨</button>
+      </div>
+
+      <div id="filterExplain" class="info-box">
+        <div class="info-title">💡 滤镜说明</div>
+        <div class="info-content" id="filterExplainText">选择不同的滤镜，观察图片会发生什么变化！</div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="btn btn-secondary" onclick="goToPage(1)">← 上一页</button>
+      <button class="btn btn-primary" onclick="goToPage(3)">进入池化大作战 🏊 →</button>
+    </div>
+  </div>
+
+  <!-- ============ 第4页：池化大作战 ============ -->
+  <div class="page" id="page3">
+    <div class="story-card">
+      <div class="story-header">
+        <div class="story-avatar" style="background: linear-gradient(135deg, #7c4dff, #b388ff);">🧙</div>
+        <div><div class="story-name">太乙真人</div></div>
+      </div>
+      <div class="story-text">
+        很好！第二步是"<span class="keyword">池化</span>"。想象你看一幅画，不需要记住每一个像素，只需要记住<span class="highlight">最重要的信息</span>就够了。池化就是把图片"缩小"，但保留关键特征！<br><br>
+        就像你远远看一座山，虽然看不清每棵树，但你知道那是一座<span class="highlight">绿色的山</span>——这就是池化的智慧！
+      </div>
+    </div>
+
+    <div class="experiment-area">
+      <div class="exp-title">
+        <span class="icon">🏊</span>
+        <span class="text">实验2：池化大作战</span>
+      </div>
+
+      <div class="control-panel">
+        <div class="control-item">
+          <label>池化方式：</label>
+          <select id="poolType" onchange="applyPooling()">
+            <option value="max">最大池化（Max Pooling）</option>
+            <option value="avg">平均池化（Average Pooling）</option>
+          </select>
+        </div>
+        <div class="control-item">
+          <label>池化窗口：</label>
+          <select id="poolSize" onchange="applyPooling()">
+            <option value="2">2×2</option>
+            <option value="4">4×4</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="canvas-row">
+        <div class="canvas-box">
+          <canvas id="poolOrigCanvas" width="200" height="200"></canvas>
+          <div class="canvas-label">📷 池化前</div>
+        </div>
+        <div class="canvas-box">
+          <canvas id="poolResultCanvas" width="200" height="200"></canvas>
+          <div class="canvas-label" id="poolResultLabel">✨ 池化后</div>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin:15px 0;">
+        <div style="font-size:14px;color:#4dd0e1;margin-bottom:10px;">📊 数据对比</div>
+        <div id="poolStats" style="display:flex;gap:30px;justify-content:center;flex-wrap:wrap;">
+          <div><span style="color:#aaa;">原始像素数：</span><span id="origPixels" style="color:#ffd700;font-weight:bold;">40000</span></div>
+          <div><span style="color:#aaa;">池化后像素数：</span><span id="pooledPixels" style="color:#69f0ae;font-weight:bold;">10000</span></div>
+          <div><span style="color:#aaa;">压缩比：</span><span id="compressRatio" style="color:#ff6b35;font-weight:bold;">4:1</span></div>
+        </div>
+      </div>
+
+      <!-- 池化过程演示 -->
+      <div style="text-align:center;margin:20px 0;">
+        <div style="font-size:14px;color:#ff6b35;margin-bottom:10px;">🎮 池化过程可视化（6×6 → 3×3）</div>
+        <div class="canvas-row" style="align-items:flex-start;">
+          <div>
+            <div id="poolDemoInput" class="grid-display" style="grid-template-columns:repeat(6,1fr);"></div>
+            <div style="font-size:11px;color:#aaa;margin-top:5px;">输入</div>
+          </div>
+          <div style="display:flex;align-items:center;font-size:24px;color:#555;">→</div>
+          <div>
+            <div id="poolDemoOutput" class="grid-display" style="grid-template-columns:repeat(3,1fr);"></div>
+            <div style="font-size:11px;color:#aaa;margin-top:5px;">输出</div>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary btn-small" onclick="stepPoolDemo()">下一步 ▶</button>
+          <button class="btn btn-secondary btn-small" onclick="resetPoolDemo()">重置 🔄</button>
+        </div>
+        <div id="poolDemoInfo" style="font-size:12px;color:#aaa;margin-top:8px;"></div>
+      </div>
+
+      <div class="compare-panel">
+        <div class="compare-side">
+          <h4>🔵 最大池化</h4>
+          <p style="font-size:12px;color:#aaa;">取窗口中的<strong style="color:#ffd700;">最大值</strong></p>
+          <p style="font-size:12px;color:#aaa;margin-top:5px;">保留最明显的特征</p>
+          <p style="font-size:12px;color:#aaa;margin-top:5px;">例如：[1,5,3,2] → <strong style="color:#ffd700;">5</strong></p>
+        </div>
+        <div class="compare-side">
+          <h4>🟢 平均池化</h4>
+          <p style="font-size:12px;color:#aaa;">取窗口中的<strong style="color:#69f0ae;">平均值</strong></p>
+          <p style="font-size:12px;color:#aaa;margin-top:5px;">保留整体信息</p>
+          <p style="font-size:12px;color:#aaa;margin-top:5px;">例如：[1,5,3,2] → <strong style="color:#69f0ae;">2.75</strong></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="btn btn-secondary" onclick="goToPage(2)">← 上一页</button>
+      <button class="btn btn-primary" onclick="goToPage(4)">进入特征地图探险 🗺️ →</button>
+    </div>
+  </div>
+
+  <!-- ============ 第5页：特征地图探险 ============ -->
+  <div class="page" id="page4">
+    <div class="story-card">
+      <div class="story-header">
+        <div class="story-avatar fire-glow">🔥</div>
+        <div><div class="story-name">哪吒</div></div>
+      </div>
+      <div class="story-text">
+        师父，我现在知道了卷积能找到边缘，池化能压缩信息。但是AI到底是怎么<span class="highlight">一层一层</span>看懂一张图片的呢？🤔
+      </div>
+    </div>
+
+    <div class="story-card">
+      <div class="story-header">
+        <div class="story-avatar" style="background: linear-gradient(135deg, #7c4dff, #b388ff);">🧙</div>
+        <div><div class="story-name">太乙真人</div></div>
+      </div>
+      <div class="story-text">
+        好问题！让我们来看看CNN每一层到底"看到"了什么。就像修炼火眼金睛一样：<br>
+        <span class="keyword">第1层</span>：看到边缘和线条<br>
+        <span class="keyword">第2层</span>：看到纹理和简单形状<br>
+        <span class="keyword">第3层</span>：看到部件（眼睛、耳朵）<br>
+        <span class="keyword">第4层</span>：认出整体（这是一只猫！）
+      </div>
+    </div>
+
+    <div class="experiment-area">
+      <div class="exp-title">
+        <span class="icon">🗺️</span>
+        <span class="text">实验3：特征地图探险</span>
+      </div>
+
+      <p style="font-size:13px;color:#aaa;margin-bottom:15px;">在下方画板上画一个简单图案（如猫脸、数字），然后点击"AI来看看"，观察每一层提取到的特征！</p>
+
+      <div style="text-align:center;margin:15px 0;">
+        <div class="draw-canvas-wrap">
+          <canvas id="drawCanvas" width="168" height="168"></canvas>
+        </div>
+        <br>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="runFeatureExtraction()">🔥 AI来看看！</button>
+          <button class="btn btn-secondary btn-small" onclick="clearDrawCanvas()">清除画板 🗑️</button>
+          <button class="btn btn-gold btn-small" onclick="loadPresetDraw('cat')">画只猫 🐱</button>
+          <button class="btn btn-gold btn-small" onclick="loadPresetDraw('num')">写个5 ✋</button>
+        </div>
+      </div>
+
+      <div id="featureResult" style="display:none;">
+        <div style="text-align:center;font-size:16px;color:#ffd700;margin:15px 0;">👁️ CNN每一层"看到"的东西：</div>
+
+        <div class="cnn-arch" id="cnnArchVis">
+          <div class="cnn-layer active" onclick="showLayerDetail(0)">
+            <div class="layer-icon">📷</div>
+            <div class="layer-name">输入层</div>
+            <div class="layer-size">28×28</div>
+          </div>
+          <div class="cnn-arrow">→</div>
+          <div class="cnn-layer" onclick="showLayerDetail(1)">
+            <div class="layer-icon">🔍</div>
+            <div class="layer-name">卷积层1</div>
+            <div class="layer-size">26×26</div>
+          </div>
+          <div class="cnn-arrow">→</div>
+          <div class="cnn-layer" onclick="showLayerDetail(2)">
+            <div class="layer-icon">📦</div>
+            <div class="layer-name">池化层1</div>
+            <div class="layer-size">13×13</div>
+          </div>
+          <div class="cnn-arrow">→</div>
+          <div class="cnn-layer" onclick="showLayerDetail(3)">
+            <div class="layer-icon">🔬</div>
+            <div class="layer-name">卷积层2</div>
+            <div class="layer-size">11×11</div>
+          </div>
+          <div class="cnn-arrow">→</div>
+          <div class="cnn-layer" onclick="showLayerDetail(4)">
+            <div class="layer-icon">📦</div>
+            <div class="layer-name">池化层2</div>
+            <div class="layer-size">5×5</div>
+          </div>
+          <div class="cnn-arrow">→</div>
+          <div class="cnn-layer" onclick="showLayerDetail(5)">
+            <div class="layer-icon">🧩</div>
+            <div class="layer-name">全连接层</div>
+            <div class="layer-size">输出</div>
+          </div>
+        </div>
+
+        <div id="layerDetailArea" style="margin:15px 0;">
+          <div class="feature-maps" id="featureMaps"></div>
+          <div id="layerDescription" class="info-box" style="margin-top:15px;">
+            <div class="info-title" id="layerDescTitle">📷 输入层</div>
+            <div class="info-content" id="layerDescText">这是我们输入的原始图片</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="btn btn-secondary" onclick="goToPage(3)">← 上一页</button>
+      <button class="btn btn-primary" onclick="goToPage(5)">搭建自己的CNN 🏗️ →</button>
+    </div>
+  </div>
+
+  <!-- ============ 第6页：搭建CNN ============ -->
+  <div class="page" id="page5">
+    <div class="story-card">
+      <div class="story-header">
+        <div class="story-avatar fire-glow">🔥</div>
+        <div><div class="story-name">哪吒</div></div>
+      </div>
+      <div class="story-text">
+        我懂了！卷积找特征，池化压缩信息，全连接做判断。让我来<span class="highlight">搭建自己的CNN</span>吧！
+      </div>
+    </div>
+
+    <div class="experiment-area">
+      <div class="exp-title">
+        <span class="icon">🏗️</span>
+        <span class="text">CNN搭建工坊</span>
+      </div>
+
+      <p style="font-size:13px;color:#aaa;margin-bottom:15px;">拖动下方的积木块，搭建你自己的CNN网络！看看不同结构识别图片的效果。</p>
+
+      <div style="text-align:center;margin:10px 0;">
+        <div style="font-size:13px;color:#4dd0e1;margin-bottom:8px;">📦 可用积木块（点击添加）：</div>
+        <div class="btn-group">
+          <button class="btn btn-primary btn-small" onclick="addBlock('conv')">➕ 卷积层</button>
+          <button class="btn btn-secondary btn-small" onclick="addBlock('pool')">➕ 池化层</button>
+          <button class="btn btn-success btn-small" onclick="addBlock('fc')">➕ 全连接层</button>
+          <button class="btn btn-gold btn-small" onclick="clearBlocks()">清空 🗑️</button>
+        </div>
+      </div>
+
+      <div id="cnnBuilderArch" class="cnn-arch" style="min-height:80px;background:rgba(0,0,0,0.2);border-radius:12px;padding:15px;">
+        <div style="color:#555;font-size:13px;">👆 点击上方按钮添加层</div>
+      </div>
+
+      <div id="buildResult" style="text-align:center;margin:15px 0;">
+        <button class="btn btn-primary" onclick="testBuiltCNN()">🔥 测试我的CNN！</button>
+      </div>
+
+      <div id="buildTestResult" style="display:none;">
+        <div class="compare-panel" style="margin-top:15px;">
+          <div class="compare-side">
+            <h4>📊 网络信息</h4>
+            <div id="netInfo" style="font-size:13px;color:#aaa;"></div>
+          </div>
+          <div class="compare-side">
+            <h4>🎯 识别结果</h4>
+            <div id="netResult" style="font-size:13px;color:#aaa;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-box" style="margin-top:15px;">
+        <div class="info-title">💡 搭建技巧</div>
+        <div class="info-content">
+          ✅ 经典结构：卷积 → 池化 → 卷积 → 池化 → 全连接<br>
+          ✅ 卷积层用来提取特征，越深的层提取越复杂的特征<br>
+          ✅ 池化层用来压缩数据，减少计算量<br>
+          ✅ 全连接层放在最后，用来做最终判断<br>
+          ❌ 不要连续放太多池化层，否则信息会丢失太多
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="btn btn-secondary" onclick="goToPage(4)">← 上一页</button>
+      <button class="btn btn-primary" onclick="goToPage(6)">知识挑战 🏆 →</button>
+    </div>
+  </div>
+
+  <!-- ============ 第7页：知识问答 ============ -->
+  <div class="page" id="page6">
+    <div class="story-card">
+      <div class="story-header">
+        <div class="story-avatar" style="background: linear-gradient(135deg, #7c4dff, #b388ff);">🧙</div>
+        <div><div class="story-name">太乙真人</div></div>
+      </div>
+      <div class="story-text">
+        哪吒，修炼到这一步，该检验你的成果了！来接受<span class="keyword">火眼金睛考验</span>吧！🔥
+      </div>
+    </div>
+
+    <div id="quizContainer"></div>
+
+    <div id="quizScore" style="display:none;text-align:center;margin:20px 0;">
+      <div style="font-size:48px;margin-bottom:10px;" id="scoreEmoji">🔥</div>
+      <div style="font-size:24px;font-weight:bold;color:#ffd700;" id="scoreText"></div>
+      <div style="font-size:14px;color:#aaa;margin-top:10px;" id="scoreComment"></div>
+      <button class="btn btn-primary" onclick="resetQuiz()" style="margin-top:15px;">重新挑战 🔄</button>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="btn btn-secondary" onclick="goToPage(5)">← 上一页</button>
+      <button class="btn btn-primary" onclick="goToPage(7)">总结与拓展 📚 →</button>
+    </div>
+  </div>
+
+  <!-- ============ 第8页：总结与拓展 ============ -->
+  <div class="page" id="page7">
+    <div class="story-card">
+      <div class="story-header">
+        <div class="story-avatar fire-glow">🔥</div>
+        <div><div class="story-name">哪吒</div></div>
+      </div>
+      <div class="story-text">
+        太棒了！我终于理解了AI的"<span class="keyword">火眼金睛</span>"是怎么工作的！原来就是<span class="highlight">一层一层</span>地看，从细节到整体！🔥✨
+      </div>
+    </div>
+
+    <div class="experiment-area">
+      <div class="exp-title">
+        <span class="icon">📚</span>
+        <span class="text">今日修炼总结</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px;">
+        <div style="background:rgba(255,107,53,0.1);border:1px solid rgba(255,107,53,0.3);border-radius:12px;padding:15px;">
+          <div style="font-size:24px;text-align:center;">🔍</div>
+          <div style="font-size:15px;font-weight:bold;color:#ff6b35;text-align:center;margin:8px 0;">卷积（Convolution）</div>
+          <div style="font-size:12px;color:#aaa;text-align:center;">用卷积核在图片上滑动<br>提取局部特征（边缘、纹理）<br><em>"看局部细节"</em></div>
+        </div>
+        <div style="background:rgba(0,188,212,0.1);border:1px solid rgba(0,188,212,0.3);border-radius:12px;padding:15px;">
+          <div style="font-size:24px;text-align:center;">📦</div>
+          <div style="font-size:15px;font-weight:bold;color:#4dd0e1;text-align:center;margin:8px 0;">池化（Pooling）</div>
+          <div style="font-size:12px;color:#aaa;text-align:center;">压缩信息保留关键<br>减少数据量提高效率<br><em>"抓关键信息"</em></div>
+        </div>
+        <div style="background:rgba(76,175,80,0.1);border:1px solid rgba(76,175,80,0.3);border-radius:12px;padding:15px;">
+          <div style="font-size:24px;text-align:center;">🧩</div>
+          <div style="font-size:15px;font-weight:bold;color:#69f0ae;text-align:center;margin:8px 0;">全连接（FC Layer）</div>
+          <div style="font-size:12px;color:#aaa;text-align:center;">组合所有特征<br>做出最终判断<br><em>"组合特征下结论"</em></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="responsibility-card">
+      <div class="resp-icon">🛡️</div>
+      <div class="resp-title">社会责任：图像识别的隐私思考</div>
+      <ul class="resp-list">
+        <li>人脸识别虽然方便（解锁手机、校园安全），但也可能被滥用，侵犯个人隐私</li>
+        <li>我们的照片被采集后，可能被用于我们不知道的用途</li>
+        <li>在使用AI拍照、美颜等功能时，要注意保护自己和他人的肖像权</li>
+        <li>技术是中性的，关键在于使用技术的人是否遵守道德和法律</li>
+      </ul>
+    </div>
+
+    <div class="experiment-area">
+      <div class="exp-title">
+        <span class="icon">🚀</span>
+        <span class="text">课后拓展任务</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px;">
+        <div style="background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.2);border-radius:12px;padding:15px;">
+          <div style="font-size:14px;font-weight:bold;color:#ffd700;margin-bottom:8px;">📱 任务1：美颜技术调查</div>
+          <div style="font-size:12px;color:#aaa;">用手机拍照，分析美颜功能可能用了哪些图像处理技术？磨皮是不是"模糊"滤镜？大眼睛是不是"变形"操作？</div>
+        </div>
+        <div style="background:rgba(255,215,0,0.1);border:1px solid rgba(255,215,0,0.2);border-radius:12px;padding:15px;">
+          <div style="font-size:14px;font-weight:bold;color:#ffd700;margin-bottom:8px;">🏫 任务2：校园安全调研</div>
+          <div style="font-size:12px;color:#aaa;">调查学校或社区中用到的人脸识别系统，思考它带来的便利和可能的隐私问题，写一篇小短文。</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin:30px 0;">
+      <div style="font-size:48px;margin-bottom:10px;">🎓🔥</div>
+      <div style="font-size:20px;font-weight:bold;color:#ffd700;">恭喜完成第12课的修炼！</div>
+      <div style="font-size:14px;color:#aaa;margin-top:8px;">你已经掌握了AI"火眼金睛"的秘密！</div>
+      <button class="btn btn-primary" onclick="goToPage(0)" style="margin-top:15px;">🔄 从头复习</button>
+    </div>
+  </div>
+
+  <!-- 成就提示 -->
+  <div class="achievement" id="achievement">
+    <span class="ach-icon">🏆</span>
+    <span id="achievementText">成就解锁！</span>
+  </div>
+</div>
+
+<script>
+// ==================== 全局变量 ====================
+let currentPage = 0;
+let convStep = 0;
+let autoConvTimer = null;
+let poolDemoStep = 0;
+let isDrawing = false;
+let cnnBlocks = [];
+let quizAnswered = 0;
+let quizCorrect = 0;
+let achievements = new Set();
+
+// 预设图像数据 (16x16 灰度)
+const presetImages = {
+  cat: null,
+  house: null,
+  star: null,
+  face: null,
+  arrow: null
+};
+
+// 卷积核预设
+const kernels = {
+  none: [[0,0,0],[0,1,0],[0,0,0]],
+  edgeH: [[-1,-1,-1],[0,0,0],[1,1,1]],
+  edgeV: [[-1,0,1],[-1,0,1],[-1,0,1]],
+  edgeAll: [[0,-1,0],[-1,4,-1],[0,-1,0]],
+  sharpen: [[0,-1,0],[-1,5,-1],[0,-1,0]],
+  blur: [[1/9,1/9,1/9],[1/9,1/9,1/9],[1/9,1/9,1/9]],
+  emboss: [[-2,-1,0],[-1,1,1],[0,1,2]],
+  custom: [[0,-1,0],[-1,5,-1],[0,-1,0]]
+};
+
+const filterExplains = {
+  none: '这是原图，没有应用任何滤镜。',
+  edgeH: '水平边缘检测卷积核能找到图片中<strong>水平方向</strong>的边缘线条。上面是-1，下面是+1，这样水平边缘处会产生很大的值！',
+  edgeV: '垂直边缘检测卷积核能找到图片中<strong>垂直方向</strong>的边缘线条。左边是-1，右边是+1。',
+  edgeAll: '全方向边缘检测（拉普拉斯算子）能找到<strong>所有方向</strong>的边缘，中间是4，上下左右都是-1。',
+  sharpen: '锐化滤镜让图片的细节更<strong>清晰</strong>。它增强了中心像素与周围像素的差异。',
+  blur: '模糊滤镜让图片变<strong>平滑</strong>。它取周围像素的平均值，相当于"涂抹"了细节。美颜中的"磨皮"就是类似的操作！',
+  emboss: '浮雕滤镜让图片产生<strong>立体凸起</strong>的效果，就像在石头上雕刻一样。',
+  custom: '这是你自定义的卷积核！试试修改数值看看会产生什么有趣的效果吧！'
+};
+
+// 问答题库
+const quizData = [
+  {
+    question: '🔍 卷积核在图片上滑动的过程，类似于什么？',
+    options: ['用放大镜仔细看每个局部', '把图片缩小', '给图片上色', '把图片翻转'],
+    correct: 0,
+    explain: '卷积核就像一个小小的放大镜，在图片上逐个位置地滑动，仔细查看每个局部区域的特征。'
+  },
+  {
+    question: '📦 池化操作的主要目的是什么？',
+    options: ['让图片变得更清晰', '增加图片的颜色', '压缩信息，保留关键特征', '把图片放大'],
+    correct: 2,
+    explain: '池化的作用是压缩数据（让图片变小），同时保留最重要的特征信息，减少后续计算量。'
+  },
+  {
+    question: '🧩 在CNN中，全连接层的作用是什么？',
+    options: ['提取边缘特征', '压缩图片大小', '把所有特征组合起来做最终判断', '给图片加滤镜'],
+    correct: 2,
+    explain: '全连接层把前面所有卷积层和池化层提取的特征组合在一起，做出最终的分类判断。'
+  },
+  {
+    question: '🔥 CNN从浅层到深层，提取的特征有什么变化？',
+    options: ['从复杂到简单', '从整体到局部', '从简单到复杂（边缘→部件→整体）', '没有变化'],
+    correct: 2,
+    explain: '浅层卷积提取简单特征（如边缘、线条），中间层提取稍复杂的特征（如纹理、形状），深层提取高级特征（如眼睛、脸），这就是"层次化特征学习"。'
+  },
+  {
+    question: '📊 最大池化和平均池化的区别是什么？',
+    options: ['最大池化取最大值，平均池化取平均值', '它们完全一样', '最大池化比平均池化慢', '平均池化只用于彩色图片'],
+    correct: 0,
+    explain: '最大池化在每个窗口中选取最大值（保留最强特征），平均池化取平均值（保留整体信息）。'
+  }
+];
+
+// ==================== 初始化 ====================
+window.addEventListener('DOMContentLoaded', () => {
+  generatePresetImages();
+  initConvDemo();
+  initFilterLab();
+  initPooling();
+  initPoolDemo();
+  initDrawCanvas();
+  initQuiz();
+});
+
+// ==================== 页面导航 ====================
+function goToPage(idx) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('page' + idx).classList.add('active');
+  document.querySelectorAll('.nav-step')[idx].classList.add('active');
+
+  // 标记已完成
+  for (let i = 0; i < idx; i++) {
+    document.querySelectorAll('.nav-step')[i].classList.add('completed');
+  }
+
+  currentPage = idx;
+  window.scrollTo(0, 0);
+
+  // 特殊初始化
+  if (idx === 2) setTimeout(() => applyFilter(), 100);
+  if (idx === 3) setTimeout(() => applyPooling(), 100);
+}
+
+// ==================== 成就系统 ====================
+function showAchievement(text) {
+  if (achievements.has(text)) return;
+  achievements.add(text);
+  const el = document.getElementById('achievement');
+  document.getElementById('achievementText').textContent = text;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ==================== 生成预设图像 ====================
+function generatePresetImages() {
+  const s = 16;
+  // 猫
+  presetImages.cat = new Array(s*s).fill(0);
+  let c = presetImages.cat;
+  // 头轮廓
+  for(let i=2;i<14;i++) for(let j=3;j<13;j++) c[i*s+j]=180;
+  // 耳朵
+  c[1*s+4]=200; c[1*s+5]=200; c[1*s+10]=200; c[1*s+11]=200;
+  c[2*s+3]=220; c[2*s+12]=220;
+  // 眼睛
+  c[5*s+5]=50; c[5*s+6]=50; c[5*s+9]=50; c[5*s+10]=50;
+  // 鼻子
+  c[7*s+7]=100; c[7*s+8]=100;
+  // 嘴
+  c[9*s+6]=120; c[9*s+7]=80; c[9*s+8]=80; c[9*s+9]=120;
+  // 胡须
+  c[8*s+3]=160; c[8*s+4]=160; c[8*s+11]=160; c[8*s+12]=160;
+
+  // 房子
+  presetImages.house = new Array(s*s).fill(0);
+  let h = presetImages.house;
+  // 屋顶
+  for(let i=2;i<7;i++) for(let j=8-i;j<8+i;j++) if(j>=0&&j<s) h[i*s+j]=200;
+  // 墙壁
+  for(let i=7;i<14;i++) for(let j=3;j<13;j++) h[i*s+j]=160;
+  // 门
+  for(let i=9;i<14;i++) for(let j=6;j<10;j++) h[i*s+j]=100;
+  // 窗户
+  h[8*s+4]=50; h[8*s+5]=50; h[8*s+10]=50; h[8*s+11]=50;
+
+  // 星星
+  presetImages.star = new Array(s*s).fill(0);
+  let st = presetImages.star;
+  let starPoints = [[2,7],[2,8],[3,6],[3,7],[3,8],[3,9],[4,5],[4,6],[4,7],[4,8],[4,9],[4,10],
+    [5,3],[5,4],[5,5],[5,6],[5,7],[5,8],[5,9],[5,10],[5,11],[5,12],
+    [6,4],[6,5],[6,6],[6,7],[6,8],[6,9],[6,10],[6,11],
+    [7,5],[7,6],[7,7],[7,8],[7,9],[7,10],
+    [8,5],[8,6],[8,7],[8,8],[8,9],[8,10],
+    [9,4],[9,5],[9,6],[9,9],[9,10],[9,11],
+    [10,3],[10,4],[10,5],[10,10],[10,11],[10,12],
+    [11,2],[11,3],[11,4],[11,11],[11,12],[11,13],
+    [12,1],[12,2],[12,3],[12,12],[12,13],[12,14]];
+  starPoints.forEach(([r,cc]) => { if(r<s&&cc<s) st[r*s+cc]=220; });
+
+  // 笑脸
+  presetImages.face = new Array(s*s).fill(0);
+  let f = presetImages.face;
+  for(let i=1;i<15;i++) for(let j=3;j<13;j++) {
+    let dx=j-8, dy=i-8;
+    if(dx*dx+dy*dy<=36) f[i*s+j]=200;
+  }
+  f[5*s+5]=50; f[5*s+6]=50; f[5*s+10]=50; f[5*s+11]=50;
+  f[6*s+5]=50; f[6*s+6]=50; f[6*s+10]=50; f[6*s+11]=50;
+  f[10*s+5]=100; f[10*s+6]=80; f[10*s+7]=80; f[10*s+8]=80; f[10*s+9]=80; f[10*s+10]=100;
+  f[9*s+4]=120; f[9*s+11]=120;
+
+  // 箭头
+  presetImages.arrow = new Array(s*s).fill(0);
+  let a = presetImages.arrow;
+  for(let j=2;j<14;j++) { a[7*s+j]=220; a[8*s+j]=220; }
+  let arrowHead = [[3,10],[4,11],[5,12],[6,13],[9,13],[10,12],[11,11],[12,10],
+    [4,10],[5,11],[6,12],[9,12],[10,11],[11,10]];
+  arrowHead.forEach(([r,cc]) => { if(r<s&&cc<s) a[r*s+cc]=220; });
+}
+
+// ==================== 卷积演示 (第2页) ====================
+const convInput = [
+  [2,1,0,3,1],
+  [0,3,2,1,0],
+  [1,2,3,0,2],
+  [3,0,1,2,1],
+  [1,2,0,3,2]
+];
+const convKernel = [
+  [1,0,-1],
+  [1,0,-1],
+  [1,0,-1]
+];
+let convOutput = Array.from({length:3}, ()=>Array(3).fill(null));
+
+function initConvDemo() {
+  renderGrid('inputGrid', convInput, 5, 5, '#1a237e');
+  renderKernelGrid('kernelGrid', convKernel);
+  renderOutputGrid('outputGrid', convOutput, 3, 3);
+  convStep = 0;
+}
+
+function renderGrid(containerId, data, rows, cols, bgBase) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  container.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  for(let i=0;i<rows;i++) {
+    for(let j=0;j<cols;j++) {
+      const cell = document.createElement('div');
+      cell.className = 'grid-cell';
+      cell.id = `${containerId}_${i}_${j}`;
+      const v = Array.isArray(data[0]) ? data[i][j] : data[i*cols+j];
+      const intensity = Math.floor((v/3)*100);
+      cell.style.background = `rgba(100,140,255,${0.2+intensity/200})`;
+      cell.textContent = v;
+      cell.style.color = '#fff';
+      container.appendChild(cell);
+    }
+  }
+}
+
+function renderKernelGrid(containerId, kernel) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  container.style.gridTemplateColumns = `repeat(3, 1fr)`;
+  for(let i=0;i<3;i++) {
+    for(let j=0;j<3;j++) {
+      const cell = document.createElement('div');
+      cell.className = 'grid-cell';
+      const v = kernel[i][j];
+      if(v>0) cell.style.background = `rgba(76,175,80,${0.3+Math.abs(v)*0.4})`;
+      else if(v<0) cell.style.background = `rgba(244,67,54,${0.3+Math.abs(v)*0.4})`;
+      else cell.style.background = 'rgba(255,255,255,0.1)';
+      cell.textContent = v;
+      cell.style.color = '#fff';
+      container.appendChild(cell);
+    }
+  }
+}
+
+function renderOutputGrid(containerId, data, rows, cols) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  container.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  for(let i=0;i<rows;i++) {
+    for(let j=0;j<cols;j++) {
+      const cell = document.createElement('div');
+      cell.className = 'grid-cell';
+      cell.id = `${containerId}_${i}_${j}`;
+      const v = data[i][j];
+      if(v !== null) {
+        const norm = Math.abs(v)/10;
+        cell.style.background = v>=0 ? `rgba(76,175,80,${0.2+norm*0.6})` : `rgba(244,67,54,${0.2+norm*0.6})`;
+        cell.textContent = v;
+      } else {
+        cell.style.background = 'rgba(255,255,255,0.05)';
+        cell.textContent = '?';
+        cell.style.color = '#555';
+      }
+      cell.style.color = '#fff';
+      container.appendChild(cell);
+    }
+  }
+}
+
+function stepConvolution() {
+  if(convStep >= 9) {
+    showAchievement('🔍 卷积大师 - 完成卷积计算演示！');
+    return;
+  }
+
+  // 清除之前的高亮
+  for(let i=0;i<5;i++) for(let j=0;j<5;j++) {
+    const cell = document.getElementById(`inputGrid_${i}_${j}`);
+    cell.style.border = 'none';
+    cell.style.transform = '';
+  }
+
+  const row = Math.floor(convStep/3);
+  const col = convStep%3;
+
+  // 高亮输入区域
+  let calcStr = '';
+  let sum = 0;
+  for(let ki=0;ki<3;ki++) {
+    for(let kj=0;kj<3;kj++) {
+      const ii = row+ki, jj = col+kj;
+      const cell = document.getElementById(`inputGrid_${ii}_${jj}`);
+      cell.style.border = '2px solid #ffd700';
+      cell.style.transform = 'scale(1.1)';
+      const prod = convInput[ii][jj] * convKernel[ki][kj];
+      sum += prod;
+      calcStr += `${convInput[ii][jj]}×${convKernel[ki][kj]}`;
+      if(ki*3+kj < 8) calcStr += ' + ';
+    }
+  }
+
+  convOutput[row][col] = sum;
+  calcStr += ` = <strong style="color:#ffd700;">${sum}</strong>`;
+  document.getElementById('convCalcDetail').innerHTML = calcStr;
+
+  renderOutputGrid('outputGrid', convOutput, 3, 3);
+
+  // 高亮当前输出
+  const outCell = document.getElementById(`outputGrid_${row}_${col}`);
+  if(outCell) {
+    outCell.style.border = '2px solid #ffd700';
+    outCell.style.transform = 'scale(1.15)';
+  }
+
+  convStep++;
+  document.getElementById('convProgress').style.width = (convStep/9*100)+'%';
+}
+
+function resetConvDemo() {
+  convStep = 0;
+  convOutput = Array.from({length:3}, ()=>Array(3).fill(null));
+  if(autoConvTimer) { clearInterval(autoConvTimer); autoConvTimer = null; }
+  initConvDemo();
+  document.getElementById('convCalcDetail').innerHTML = '';
+  document.getElementById('convProgress').style.width = '0%';
+}
+
+function autoConvolution() {
+  if(autoConvTimer) { clearInterval(autoConvTimer); autoConvTimer = null; return; }
+  resetConvDemo();
+  autoConvTimer = setInterval(() => {
+    stepConvolution();
+    if(convStep >= 9) { clearInterval(autoConvTimer); autoConvTimer = null; }
+  }, 800);
+}
+
+// ==================== 滤镜实验室 (第3页) ====================
+let currentImageData = null;
+const IMG_SIZE = 16;
+
+function initFilterLab() {
+  currentImageData = presetImages.cat;
+  drawImageOnCanvas('origCanvas', currentImageData, IMG_SIZE);
+  drawImageOnCanvas('filteredCanvas', currentImageData, IMG_SIZE);
+  initCustomKernelEditor();
+}
+
+function generateImageData(name) {
+  return presetImages[name] || presetImages.cat;
+}
+
+function drawImageOnCanvas(canvasId, data, size) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+  const cellW = w/size, cellH = h/size;
+  for(let i=0;i<size;i++) {
+    for(let j=0;j<size;j++) {
+      let v = Math.max(0, Math.min(255, Math.round(data[i*size+j])));
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(j*cellW, i*cellH, cellW+1, cellH+1);
+    }
+  }
+}
+
+function changeImage() {
+  const name = document.getElementById('imageSelect').value;
+  currentImageData = generateImageData(name);
+  drawImageOnCanvas('origCanvas', currentImageData, IMG_SIZE);
+  applyFilter();
+}
+
+function applyFilter() {
+  const filterName = document.getElementById('filterSelect').value;
+
+  if(filterName === 'custom') {
+    document.getElementById('customKernelArea').style.display = 'block';
+  } else {
+    document.getElementById('customKernelArea').style.display = 'none';
+  }
+
+  const kernel = kernels[filterName];
+  const filtered = applyConvolution2D(currentImageData, IMG_SIZE, IMG_SIZE, kernel);
+  drawImageOnCanvas('filteredCanvas', filtered, IMG_SIZE);
+
+  // 显示当前卷积核
+  displayCurrentKernel(kernel);
+
+  // 说明
+  document.getElementById('filterExplainText').innerHTML = filterExplains[filterName] || '';
+
+  if(filterName !== 'none') showAchievement('🔬 滤镜探险家 - 使用了卷积滤镜！');
+}
+
+function applyConvolution2D(data, rows, cols, kernel) {
+  const result = new Array(rows*cols).fill(128);
+  const kSize = 3, half = 1;
+  for(let i=half; i<rows-half; i++) {
+    for(let j=half; j<cols-half; j++) {
+      let sum = 0;
+      for(let ki=0;ki<kSize;ki++) {
+        for(let kj=0;kj<kSize;kj++) {
+          sum += data[(i-half+ki)*cols+(j-half+kj)] * kernel[ki][kj];
+        }
+      }
+      result[i*cols+j] = sum;
+    }
+  }
+  // Normalize
+  let mn = Infinity, mx = -Infinity;
+  result.forEach(v => { mn = Math.min(mn,v); mx = Math.max(mx,v); });
+  if(mx === mn) return result.map(()=>128);
+  return result.map(v => Math.round((v-mn)/(mx-mn)*255));
+}
+
+function displayCurrentKernel(kernel) {
+  const container = document.getElementById('currentKernelGrid');
+  let html = '<div class="grid-display grid-small" style="grid-template-columns:repeat(3,1fr);display:inline-grid;">';
+  for(let i=0;i<3;i++) {
+    for(let j=0;j<3;j++) {
+      const v = kernel[i][j];
+      let bg;
+      if(v>0) bg = `rgba(76,175,80,${0.3+Math.min(Math.abs(v),1)*0.5})`;
+      else if(v<0) bg = `rgba(244,67,54,${0.3+Math.min(Math.abs(v),1)*0.5})`;
+      else bg = 'rgba(255,255,255,0.1)';
+      html += `<div class="grid-cell" style="background:${bg};color:#fff;width:45px;height:35px;font-size:11px;">${Math.round(v*100)/100}</div>`;
+    }
+  }
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function initCustomKernelEditor() {
+  const editor = document.getElementById('customKernelEditor');
+  editor.innerHTML = '';
+  editor.style.gridTemplateColumns = 'repeat(3,1fr)';
+  for(let i=0;i<3;i++) {
+    for(let j=0;j<3;j++) {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.className = 'kernel-input';
+      input.value = kernels.custom[i][j];
+      input.id = `ck_${i}_${j}`;
+      input.step = '1';
+      input.min = '-5';
+      input.max = '5';
+      editor.appendChild(input);
+    }
+  }
+}
+
+function applyCustomKernel() {
+  for(let i=0;i<3;i++) {
+    for(let j=0;j<3;j++) {
+      kernels.custom[i][j] = parseFloat(document.getElementById(`ck_${i}_${j}`).value) || 0;
+    }
+  }
+  document.getElementById('filterSelect').value = 'custom';
+  applyFilter();
+  showAchievement('✏️ 创造者 - 设计了自定义卷积核！');
+}
+
+// ==================== 池化 (第4页) ====================
+function initPooling() {
+  drawImageOnCanvas('poolOrigCanvas', presetImages.cat, IMG_SIZE);
+}
+
+function applyPooling() {
+  const poolType = document.getElementById('poolType').value;
+  const poolSize = parseInt(document.getElementById('poolSize').value);
+
+  const data = currentImageData || presetImages.cat;
+  const outSize = Math.floor(IMG_SIZE / poolSize);
+  const pooled = [];
+
+  for(let i=0; i<outSize; i++) {
+    for(let j=0; j<outSize; j++) {
+      let vals = [];
+      for(let pi=0; pi<poolSize; pi++) {
+        for(let pj=0; pj<poolSize; pj++) {
+          vals.push(data[(i*poolSize+pi)*IMG_SIZE + (j*poolSize+pj)]);
+        }
+      }
+      if(poolType === 'max') pooled.push(Math.max(...vals));
+      else pooled.push(Math.round(vals.reduce((a,b)=>a+b,0)/vals.length));
+    }
+  }
+
+  // 画在Canvas上
+  const canvas = document.getElementById('poolResultCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const cellW = canvas.width/outSize, cellH = canvas.height/outSize;
+  for(let i=0;i<outSize;i++) {
+    for(let j=0;j<outSize;j++) {
+      let v = Math.max(0, Math.min(255, pooled[i*outSize+j]));
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(j*cellW, i*cellH, cellW+1, cellH+1);
+    }
+  }
+
+  // 更新也画原始图
+  drawImageOnCanvas('poolOrigCanvas', data, IMG_SIZE);
+
+  // 统计
+  const origP = IMG_SIZE * IMG_SIZE;
+  const poolP = outSize * outSize;
+  document.getElementById('origPixels').textContent = origP;
+  document.getElementById('pooledPixels').textContent = poolP;
+  document.getElementById('compressRatio').textContent = `${Math.round(origP/poolP)}:1`;
+  document.getElementById('poolResultLabel').textContent = `✨ ${poolType==='max'?'最大':'平均'}池化后 (${outSize}×${outSize})`;
+
+  showAchievement('📦 池化达人 - 完成池化实验！');
+}
+
+// ==================== 池化演示 (第4页) ====================
+let poolDemoData = [];
+
+function initPoolDemo() {
+  poolDemoData = [];
+  for(let i=0;i<36;i++) poolDemoData.push(Math.floor(Math.random()*10));
+  poolDemoStep = 0;
+  renderPoolDemoInput();
+  renderPoolDemoOutput();
+}
+
+function renderPoolDemoInput() {
+  const container = document.getElementById('poolDemoInput');
+  container.innerHTML = '';
+  container.style.gridTemplateColumns = 'repeat(6,1fr)';
+  for(let i=0;i<6;i++) {
+    for(let j=0;j<6;j++) {
+      const cell = document.createElement('div');
+      cell.className = 'grid-cell';
+      cell.id = `pdi_${i}_${j}`;
+      const v = poolDemoData[i*6+j];
+      cell.style.background = `rgba(100,140,255,${0.15+v/15})`;
+      cell.style.color = '#fff';
+      cell.style.width = '36px';
+      cell.style.height = '36px';
+      cell.style.fontSize = '12px';
+      cell.textContent = v;
+      container.appendChild(cell);
+    }
+  }
+}
+
+let poolDemoOutput = Array(9).fill(null);
+
+function renderPoolDemoOutput() {
+  const container = document.getElementById('poolDemoOutput');
+  container.innerHTML = '';
+  container.style.gridTemplateColumns = 'repeat(3,1fr)';
+  for(let i=0;i<3;i++) {
+    for(let j=0;j<3;j++) {
+      const cell = document.createElement('div');
+      cell.className = 'grid-cell';
+      cell.id = `pdo_${i}_${j}`;
+      const v = poolDemoOutput[i*3+j];
+      if(v !== null) {
+        cell.style.background = `rgba(76,175,80,${0.2+v/15})`;
+        cell.textContent = v;
+      } else {
+        cell.style.background = 'rgba(255,255,255,0.05)';
+        cell.textContent = '?';
+      }
+      cell.style.color = '#fff';
+      cell.style.width = '36px';
+      cell.style.height = '36px';
+      cell.style.fontSize = '12px';
+      container.appendChild(cell);
+    }
+  }
+}
+
+function stepPoolDemo() {
+  if(poolDemoStep >= 9) return;
+
+  // 清除高亮
+  for(let i=0;i<6;i++) for(let j=0;j<6;j++) {
+    const cell = document.getElementById(`pdi_${i}_${j}`);
+    if(cell) { cell.style.border = 'none'; cell.style.transform = ''; }
+  }
+
+  const row = Math.floor(poolDemoStep/3);
+  const col = poolDemoStep%3;
+  const poolType = document.getElementById('poolType').value;
+
+  let vals = [];
+  for(let pi=0;pi<2;pi++) {
+    for(let pj=0;pj<2;pj++) {
+      const ii = row*2+pi, jj = col*2+pj;
+      const cell = document.getElementById(`pdi_${ii}_${jj}`);
+      if(cell) {
+        cell.style.border = '2px solid #ffd700';
+        cell.style.transform = 'scale(1.1)';
+      }
+      vals.push(poolDemoData[ii*6+jj]);
+    }
+  }
+
+  let result;
+  if(poolType === 'max') result = Math.max(...vals);
+  else result = Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
+
+  poolDemoOutput[row*3+col] = result;
+  renderPoolDemoOutput();
+
+  const outCell = document.getElementById(`pdo_${row}_${col}`);
+  if(outCell) {
+    outCell.style.border = '2px solid #ffd700';
+    outCell.style.transform = 'scale(1.15)';
+  }
+
+  document.getElementById('poolDemoInfo').innerHTML =
+    `窗口值: [${vals.join(', ')}] → ${poolType==='max'?'最大值':'平均值'}: <strong style="color:#ffd700;">${result}</strong>`;
+
+  poolDemoStep++;
+}
+
+function resetPoolDemo() {
+  initPoolDemo();
+  document.getElementById('poolDemoInfo').innerHTML = '';
+}
+
+// ==================== 画板 (第5页) ====================
+let drawData = [];
+const DRAW_SIZE = 28;
+
+function initDrawCanvas() {
+  const canvas = document.getElementById('drawCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  drawData = new Array(DRAW_SIZE*DRAW_SIZE).fill(0);
+
+  canvas.addEventListener('mousedown', (e) => { isDrawing = true; drawOnCanvas(e); });
+  canvas.addEventListener('mousemove', (e) => { if(isDrawing) drawOnCanvas(e); });
+  canvas.addEventListener('mouseup', () => isDrawing = false);
+  canvas.addEventListener('mouseleave', () => isDrawing = false);
+
+  canvas.addEventListener('touchstart', (e) => { e.preventDefault(); isDrawing = true; drawOnCanvasTouch(e); });
+  canvas.addEventListener('touchmove', (e) => { e.preventDefault(); if(isDrawing) drawOnCanvasTouch(e); });
+  canvas.addEventListener('touchend', () => isDrawing = false);
+}
+
+function drawOnCanvas(e) {
+  const canvas = document.getElementById('drawCanvas');
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const cellSize = canvas.width / DRAW_SIZE;
+  const col = Math.floor(x / cellSize);
+  const row = Math.floor(y / cellSize);
+
+  // 画2x2的笔刷
+  for(let di=-1;di<=1;di++) {
+    for(let dj=-1;dj<=1;dj++) {
+      const r = row+di, c = col+dj;
+      if(r>=0 && r<DRAW_SIZE && c>=0 && c<DRAW_SIZE) {
+        const dist = Math.sqrt(di*di+dj*dj);
+        const intensity = Math.max(0, 255 - dist*80);
+        drawData[r*DRAW_SIZE+c] = Math.min(255, Math.max(drawData[r*DRAW_SIZE+c], intensity));
+      }
+    }
+  }
+
+  redrawDrawCanvas();
+}
+
+function drawOnCanvasTouch(e) {
+  const touch = e.touches[0];
+  const canvas = document.getElementById('drawCanvas');
+  const rect = canvas.getBoundingClientRect();
+  const fakeEvent = { clientX: touch.clientX, clientY: touch.clientY };
+  drawOnCanvas(fakeEvent);
+}
+
+function redrawDrawCanvas() {
+  const canvas = document.getElementById('drawCanvas');
+  const ctx = canvas.getContext('2d');
+  const cellSize = canvas.width / DRAW_SIZE;
+  for(let i=0;i<DRAW_SIZE;i++) {
+    for(let j=0;j<DRAW_SIZE;j++) {
+      const v = drawData[i*DRAW_SIZE+j];
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(j*cellSize, i*cellSize, cellSize+0.5, cellSize+0.5);
+    }
+  }
+}
+
+function clearDrawCanvas() {
+  drawData = new Array(DRAW_SIZE*DRAW_SIZE).fill(0);
+  const canvas = document.getElementById('drawCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  document.getElementById('featureResult').style.display = 'none';
+}
+
+function loadPresetDraw(type) {
+  clearDrawCanvas();
+  if(type === 'cat') {
+    // 画个简单猫脸
+    const s = DRAW_SIZE;
+    // 头轮廓（圆形）
+    for(let i=0;i<s;i++) for(let j=0;j<s;j++) {
+      const dx = j-14, dy = i-15;
+      if(dx*dx+dy*dy<=100 && dx*dx+dy*dy>=64) drawData[i*s+j] = 200;
+      if(dx*dx+dy*dy<64) drawData[i*s+j] = 120;
+    }
+    // 耳朵
+    for(let k=0;k<5;k++) {
+      drawData[(5+k)*s+(7-k)] = 220;
+      drawData[(5+k)*s+(8-k)] = 220;
+      drawData[(5+k)*s+(20+k)] = 220;
+      drawData[(5+k)*s+(21+k)] = 220;
+    }
+    // 眼睛
+    for(let di=-1;di<=1;di++) for(let dj=-1;dj<=1;dj++) {
+      drawData[(13+di)*s+(10+dj)] = 255;
+      drawData[(13+di)*s+(18+dj)] = 255;
+    }
+    // 鼻子
+    drawData[16*s+14] = 250;
+    drawData[17*s+14] = 250;
+    // 嘴
+    drawData[18*s+12] = 200; drawData[18*s+13] = 200; drawData[18*s+14] = 200;
+    drawData[18*s+15] = 200; drawData[18*s+16] = 200;
+    drawData[19*s+11] = 200; drawData[19*s+17] = 200;
+  } else if(type === 'num') {
+    // 画数字5
+    const s = DRAW_SIZE;
+    // 顶横
+    for(let j=8;j<20;j++) { drawData[6*s+j]=220; drawData[7*s+j]=220; }
+    // 左竖上半
+    for(let i=6;i<14;i++) { drawData[i*s+8]=220; drawData[i*s+9]=220; }
+    // 中横
+    for(let j=8;j<19;j++) { drawData[13*s+j]=220; drawData[14*s+j]=220; }
+    // 右竖下半
+    for(let i=14;i<22;i++) { drawData[i*s+18]=220; drawData[i*s+19]=220; }
+    // 底横
+    for(let j=8;j<20;j++) { drawData[21*s+j]=220; drawData[22*s+j]=220; }
+    // 左竖下半连接
+    for(let i=20;i<23;i++) { drawData[i*s+8]=220; drawData[i*s+9]=220; }
+  }
+  redrawDrawCanvas();
+}
+
+// ==================== 特征提取模拟 (第5页) ====================
+function runFeatureExtraction() {
+  if(drawData.every(v => v === 0)) {
+    alert('请先在画板上画一个图案哦！🎨');
+    return;
+  }
+
+  document.getElementById('featureResult').style.display = 'block';
+  showLayerDetail(0);
+  showAchievement('👁️ 特征探险家 - 观察了CNN的特征图！');
+}
+
+function showLayerDetail(layerIdx) {
+  // 更新架构高亮
+  const layers = document.querySelectorAll('#cnnArchVis .cnn-layer');
+  layers.forEach((l,i) => l.classList.toggle('active', i===layerIdx));
+
+  const fmContainer = document.getElementById('featureMaps');
+  fmContainer.innerHTML = '';
+
+  const descriptions = [
+    { title: '📷 输入层', text: '这是你画的原始图片，大小为28×28像素。CNN会从这张图开始，一层一层地分析。' },
+    { title: '🔍 卷积层1 - 看到边缘和线条', text: '第一层卷积用不同的滤镜检测边缘。有的找水平边缘，有的找垂直边缘，有的找斜线。就像哪吒修炼火眼金睛的第一步——先看到轮廓！' },
+    { title: '📦 池化层1 - 压缩保留关键', text: '池化把特征图缩小一半，保留最重要的边缘信息。图片变小了，但关键特征还在！' },
+    { title: '🔬 卷积层2 - 看到形状和部件', text: '第二层卷积把第一层的边缘组合起来，开始识别更复杂的形状：圆形、角、交叉线……就像能认出"眼睛"、"耳朵"这样的部件了！' },
+    { title: '📦 池化层2 - 再次精炼', text: '再次压缩，只保留最关键的高级特征。' },
+    { title: '🧩 全连接层 - 做出判断', text: '全连接层把所有特征汇总，就像把眼睛、耳朵、胡须这些信息综合起来，得出结论："这是一只猫！"这就是火眼金睛的最后一步——<strong>综合判断</strong>！' }
+  ];
+
+  document.getElementById('layerDescTitle').textContent = descriptions[layerIdx].title;
+  document.getElementById('layerDescText').innerHTML = descriptions[layerIdx].text;
+
+  if(layerIdx === 0) {
+    // 显示原始输入
+    const card = document.createElement('div');
+    card.className = 'feature-map-card';
+    const canvas = document.createElement('canvas');
+    canvas.width = 112; canvas.height = 112;
+    const ctx = canvas.getContext('2d');
+    const cs = 112/DRAW_SIZE;
+    for(let i=0;i<DRAW_SIZE;i++) for(let j=0;j<DRAW_SIZE;j++) {
+      const v = drawData[i*DRAW_SIZE+j];
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(j*cs,i*cs,cs+1,cs+1);
+    }
+    card.appendChild(canvas);
+    const label = document.createElement('div');
+    label.className = 'fm-label';
+    label.textContent = '原始输入 28×28';
+    card.appendChild(label);
+    fmContainer.appendChild(card);
+  } else if(layerIdx === 1) {
+    // 卷积层1：多个滤镜
+    const filterNames = ['水平边缘','垂直边缘','对角线','全方向边缘'];
+    const filterKernels = [kernels.edgeH, kernels.edgeV, [[-1,0,1],[0,0,0],[1,0,-1]], kernels.edgeAll];
+    filterKernels.forEach((k, idx) => {
+      const filtered = applyConv28(drawData, DRAW_SIZE, k);
+      const card = document.createElement('div');
+      card.className = 'feature-map-card';
+      const canvas = document.createElement('canvas');
+      canvas.width = 104; canvas.height = 104;
+      drawFeatureMapOnCanvas(canvas, filtered, DRAW_SIZE-2);
+      card.appendChild(canvas);
+      const label = document.createElement('div');
+      label.className = 'fm-label';
+      label.textContent = filterNames[idx];
+      card.appendChild(label);
+      fmContainer.appendChild(card);
+    });
+  } else if(layerIdx === 2) {
+    // 池化层1
+    const filterKernels = [kernels.edgeH, kernels.edgeV, kernels.edgeAll];
+    const poolNames = ['水平边缘(池化后)','垂直边缘(池化后)','全方向(池化后)'];
+    filterKernels.forEach((k, idx) => {
+      const filtered = applyConv28(drawData, DRAW_SIZE, k);
+      const pooled = applyMaxPooling(filtered, DRAW_SIZE-2, 2);
+      const card = document.createElement('div');
+      card.className = 'feature-map-card';
+      const canvas = document.createElement('canvas');
+      canvas.width = 104; canvas.height = 104;
+      drawFeatureMapOnCanvas(canvas, pooled, Math.floor((DRAW_SIZE-2)/2));
+      card.appendChild(canvas);
+      const label = document.createElement('div');
+      label.className = 'fm-label';
+      label.textContent = poolNames[idx];
+      card.appendChild(label);
+      fmContainer.appendChild(card);
+    });
+  } else if(layerIdx === 3) {
+    // 卷积层2 - 模拟更复杂特征
+    const k2Names = ['复合特征1','复合特征2','复合特征3'];
+    const k2Kernels = [
+      [[1,-2,1],[-2,4,-2],[1,-2,1]],
+      [[2,1,0],[1,0,-1],[0,-1,-2]],
+      [[0,1,0],[1,-4,1],[0,1,0]]
+    ];
+    k2Kernels.forEach((k2, idx) => {
+      let temp = applyConv28(drawData, DRAW_SIZE, kernels.edgeAll);
+      const size1 = DRAW_SIZE-2;
+      let pooled = applyMaxPooling(temp, size1, 2);
+      const size2 = Math.floor(size1/2);
+      let conv2 = applyConv28(pooled, size2, k2);
+      const size3 = size2-2;
+      const card = document.createElement('div');
+      card.className = 'feature-map-card';
+      const canvas = document.createElement('canvas');
+      canvas.width = 104; canvas.height = 104;
+      drawFeatureMapOnCanvas(canvas, conv2, size3);
+      card.appendChild(canvas);
+      const label = document.createElement('div');
+      label.className = 'fm-label';
+      label.textContent = k2Names[idx];
+      card.appendChild(label);
+      fmContainer.appendChild(card);
+    });
+  } else if(layerIdx === 4) {
+    // 池化层2
+    const k2Kernels = [
+      [[1,-2,1],[-2,4,-2],[1,-2,1]],
+      [[2,1,0],[1,0,-1],[0,-1,-2]]
+    ];
+    k2Kernels.forEach((k2, idx) => {
+      let temp = applyConv28(drawData, DRAW_SIZE, kernels.edgeAll);
+      let pooled = applyMaxPooling(temp, DRAW_SIZE-2, 2);
+      let size2 = Math.floor((DRAW_SIZE-2)/2);
+      let conv2 = applyConv28(pooled, size2, k2);
+      let size3 = size2-2;
+      let pooled2 = applyMaxPooling(conv2, size3, 2);
+      let size4 = Math.floor(size3/2);
+      const card = document.createElement('div');
+      card.className = 'feature-map-card';
+      const canvas = document.createElement('canvas');
+      canvas.width = 104; canvas.height = 104;
+      drawFeatureMapOnCanvas(canvas, pooled2, size4);
+      card.appendChild(canvas);
+      const label = document.createElement('div');
+      label.className = 'fm-label';
+      label.textContent = `精炼特征${idx+1}`;
+      card.appendChild(label);
+      fmContainer.appendChild(card);
+    });
+  } else if(layerIdx === 5) {
+    // 全连接层 - 模拟分类结果
+    const card = document.createElement('div');
+    card.className = 'feature-map-card';
+    card.style.minWidth = '300px';
+
+    const categories = ['🐱 猫','🐶 狗','🏠 房子','✋ 手','⭐ 星星','5️⃣ 数字5','😊 笑脸','❓ 未知'];
+    // 简单模拟：根据绘制内容的统计特征给出"识别结果"
+    let totalBright = drawData.reduce((a,b)=>a+b,0);
+    let centerBright = 0, topBright = 0, bottomBright = 0;
+    for(let i=0;i<DRAW_SIZE;i++) for(let j=0;j<DRAW_SIZE;j++) {
+      if(i<DRAW_SIZE/3) topBright += drawData[i*DRAW_SIZE+j];
+      if(i>DRAW_SIZE*2/3) bottomBright += drawData[i*DRAW_SIZE+j];
+      if(Math.abs(i-14)<7 && Math.abs(j-14)<7) centerBright += drawData[i*DRAW_SIZE+j];
+    }
+
+    let scores = categories.map(() => Math.random()*20 + 5);
+    // 根据一些简单启发式调整分数
+    if(centerBright > totalBright*0.3) scores[0] += 30; // 中间多 → 猫脸
+    if(topBright > bottomBright*1.3) scores[2] += 25; // 上面多 → 房子
+    if(bottomBright > topBright*1.3) scores[5] += 25;
+
+    let maxIdx = 0;
+    scores.forEach((s,i) => { if(s>scores[maxIdx]) maxIdx = i; });
+    // 归一化为百分比
+    let total = scores.reduce((a,b)=>a+b,0);
+    scores = scores.map(s => Math.round(s/total*100));
+
+    let html = '<div style="text-align:left;padding:10px;">';
+    html += '<div style="font-size:14px;color:#ffd700;margin-bottom:10px;">🧩 全连接层输出（分类概率）：</div>';
+    scores.forEach((s,i) => {
+      const isMax = i === maxIdx;
+      html += `<div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+        <span style="width:70px;font-size:12px;${isMax?'color:#ffd700;font-weight:bold;':'color:#aaa;'}">${categories[i]}</span>
+        <div style="flex:1;height:16px;background:rgba(255,255,255,0.1);border-radius:8px;overflow:hidden;">
+          <div style="width:${s}%;height:100%;background:${isMax?'linear-gradient(90deg,#ff6b35,#ffd700)':'rgba(100,140,255,0.4)'};border-radius:8px;transition:width 0.5s;"></div>
+        </div>
+        <span style="width:35px;font-size:11px;color:${isMax?'#ffd700':'#666'};text-align:right;">${s}%</span>
+      </div>`;
+    });
+    html += `<div style="margin-top:12px;text-align:center;font-size:16px;">AI判断：<strong style="color:#ffd700;">${categories[maxIdx]}</strong> 🎯</div>`;
+    html += '</div>';
+    card.innerHTML = html;
+    fmContainer.appendChild(card);
+  }
+}
+
+function applyConv28(data, size, kernel) {
+  const outSize = size - 2;
+  const result = new Array(outSize*outSize).fill(0);
+  for(let i=0;i<outSize;i++) {
+    for(let j=0;j<outSize;j++) {
+      let sum = 0;
+      for(let ki=0;ki<3;ki++) for(let kj=0;kj<3;kj++) {
+        sum += (data[(i+ki)*size+(j+kj)] || 0) * kernel[ki][kj];
+      }
+      result[i*outSize+j] = sum;
+    }
+  }
+  // 归一化
+  let mn = Infinity, mx = -Infinity;
+  result.forEach(v => { mn=Math.min(mn,v); mx=Math.max(mx,v); });
+  if(mx===mn) return result.map(()=>0);
+  return result.map(v => Math.round((v-mn)/(mx-mn)*255));
+}
+
+function applyMaxPooling(data, size, poolSize) {
+  const outSize = Math.floor(size/poolSize);
+  const result = [];
+  for(let i=0;i<outSize;i++) {
+    for(let j=0;j<outSize;j++) {
+      let maxVal = 0;
+      for(let pi=0;pi<poolSize;pi++) for(let pj=0;pj<poolSize;pj++) {
+        const idx = (i*poolSize+pi)*size+(j*poolSize+pj);
+        maxVal = Math.max(maxVal, data[idx] || 0);
+      }
+      result.push(maxVal);
+    }
+  }
+  return result;
+}
+
+function drawFeatureMapOnCanvas(canvas, data, size) {
+  if(size<=0) return;
+  const ctx = canvas.getContext('2d');
+  const cs = canvas.width / size;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for(let i=0;i<size;i++) {
+    for(let j=0;j<size;j++) {
+      const v = Math.max(0, Math.min(255, data[i*size+j] || 0));
+      // 用热力图颜色
+      const r = Math.min(255, v*2);
+      const g = Math.min(255, Math.max(0, (v-64)*2));
+      const b = Math.max(0, 255-v*2);
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(j*cs, i*cs, cs+1, cs+1);
+    }
+  }
+}
+
+// ==================== CNN搭建器 (第6页) ====================
+function addBlock(type) {
+  if(cnnBlocks.length >= 8) { alert('最多8层就够啦！'); return; }
+  cnnBlocks.push(type);
+  renderCNNBuilder();
+}
+
+function removeBlock(idx) {
+  cnnBlocks.splice(idx, 1);
+  renderCNNBuilder();
+}
+
+function clearBlocks() {
+  cnnBlocks = [];
+  renderCNNBuilder();
+  document.getElementById('buildTestResult').style.display = 'none';
+}
+
+function renderCNNBuilder() {
+  const container = document.getElementById('cnnBuilderArch');
+  if(cnnBlocks.length === 0) {
+    container.innerHTML = '<div style="color:#555;font-size:13px;">👆 点击上方按钮添加层</div>';
+    return;
+  }
+
+  let html = '<div class="cnn-layer" style="border-color:#4dd0e1;"><div class="layer-icon">📷</div><div class="layer-name">输入</div></div>';
+
+  cnnBlocks.forEach((type, idx) => {
+    html += '<div class="cnn-arrow">→</div>';
+    let icon, name, color;
+    if(type === 'conv') { icon='🔍'; name='卷积层'; color='#ff6b35'; }
+    else if(type === 'pool') { icon='📦'; name='池化层'; color='#4dd0e1'; }
+    else { icon='🧩'; name='全连接层'; color='#69f0ae'; }
+    html += `<div class="cnn-layer" style="border-color:${color};cursor:pointer;" onclick="removeBlock(${idx})" title="点击删除">
+      <div class="layer-icon">${icon}</div>
+      <div class="layer-name" style="color:${color};">${name}</div>
+      <div class="layer-size" style="color:#f44336;font-size:9px;">点击删除</div>
+    </div>`;
+  });
+
+  html += '<div class="cnn-arrow">→</div>';
+  html += '<div class="cnn-layer" style="border-color:#ffd700;"><div class="layer-icon">🎯</div><div class="layer-name">输出</div></div>';
+
+  container.innerHTML = html;
+}
+
+function testBuiltCNN() {
+  if(cnnBlocks.length === 0) {
+    alert('请先添加一些层哦！');
+    return;
+  }
+
+  document.getElementById('buildTestResult').style.display = 'block';
+
+  // 分析网络
+  let convCount = cnnBlocks.filter(b=>b==='conv').length;
+  let poolCount = cnnBlocks.filter(b=>b==='pool').length;
+  let fcCount = cnnBlocks.filter(b=>b==='fc').length;
+
+  let score = 0;
+  let comments = [];
+
+  // 评分逻辑
+  if(convCount >= 1) { score += 25; comments.push('✅ 有卷积层来提取特征'); }
+  else comments.push('❌ 缺少卷积层，无法提取特征');
+
+  if(poolCount >= 1 && convCount >= 1) { score += 25; comments.push('✅ 有池化层来压缩信息'); }
+  else if(poolCount === 0) comments.push('⚠️ 缺少池化层，数据量太大');
+
+  if(fcCount >= 1) { score += 25; comments.push('✅ 有全连接层来做判断'); }
+  else comments.push('❌ 缺少全连接层，无法分类');
+
+  // 结构是否合理
+  let lastFcIdx = cnnBlocks.lastIndexOf('fc');
+  let lastConvIdx = -1;
+  cnnBlocks.forEach((b,i) => { if(b==='conv') lastConvIdx=i; });
+
+  if(fcCount > 0 && (lastFcIdx === cnnBlocks.length-1 || lastFcIdx === cnnBlocks.length-2)) {
+    score += 15;
+    comments.push('✅ 全连接层在后面，结构合理');
+  } else if(fcCount > 0) {
+    comments.push('⚠️ 全连接层通常放在最后');
+  }
+
+  // 检查连续池化
+  let consecutivePool = false;
+  for(let i=1;i<cnnBlocks.length;i++) {
+    if(cnnBlocks[i]==='pool' && cnnBlocks[i-1]==='pool') consecutivePool = true;
+  }
+  if(consecutivePool) comments.push('⚠️ 连续池化会丢失太多信息');
+  else if(poolCount > 0) { score += 10; comments.push('✅ 池化分散布局，信息保留好'); }
+
+  score = Math.min(100, score);
+
+  // 模拟输入大小变化
+  let sizes = [28];
+  let currentSize = 28;
+  cnnBlocks.forEach(b => {
+    if(b==='conv') currentSize = Math.max(1, currentSize-2);
+    else if(b==='pool') currentSize = Math.max(1, Math.floor(currentSize/2));
+    sizes.push(currentSize);
+  });
+
+  document.getElementById('netInfo').innerHTML = `
+    <div>卷积层：<strong style="color:#ff6b35;">${convCount}层</strong></div>
+    <div>池化层：<strong style="color:#4dd0e1;">${poolCount}层</strong></div>
+    <div>全连接层：<strong style="color:#69f0ae;">${fcCount}层</strong></div>
+    <div>数据大小变化：${sizes.map(s=>s+'×'+s).join(' → ')}</div>
+  `;
+
+  let emoji = score >= 80 ? '🏆' : score >= 60 ? '⭐' : score >= 40 ? '💪' : '🔨';
+  document.getElementById('netResult').innerHTML = `
+    <div style="font-size:36px;">${emoji}</div>
+    <div style="font-size:20px;font-weight:bold;color:#ffd700;">${score}分</div>
+    <div style="margin-top:10px;text-align:left;">
+      ${comments.map(c => `<div style="margin:4px 0;font-size:12px;">${c}</div>`).join('')}
+    </div>
+  `;
+
+  if(score >= 80) showAchievement('🏗️ CNN架构师 - 搭建了优秀的CNN！');
+}
+
+// ==================== 知识问答 (第7页) ====================
+function initQuiz() {
+  const container = document.getElementById('quizContainer');
+  container.innerHTML = '';
+  quizAnswered = 0;
+  quizCorrect = 0;
+
+  quizData.forEach((q, qIdx) => {
+    const quizDiv = document.createElement('div');
+    quizDiv.className = 'quiz-area';
+    quizDiv.id = `quiz_${qIdx}`;
+
+    let html = `<div class="quiz-question">${q.question}</div><div class="quiz-options">`;
+    q.options.forEach((opt, oIdx) => {
+      html += `<div class="quiz-option" id="qopt_${qIdx}_${oIdx}" onclick="answerQuiz(${qIdx},${oIdx})">${String.fromCharCode(65+oIdx)}. ${opt}</div>`;
+    });
+    html += '</div>';
+    html += `<div class="quiz-feedback" id="qfb_${qIdx}"></div>`;
+
+    quizDiv.innerHTML = html;
+    container.appendChild(quizDiv);
+  });
+}
+
+function answerQuiz(qIdx, oIdx) {
+  const q = quizData[qIdx];
+
+  // 检查是否已答过
+  const fb = document.getElementById(`qfb_${qIdx}`);
+  if(fb.style.display === 'block') return;
+
+  quizAnswered++;
+
+  // 标记选项
+  for(let i=0;i<q.options.length;i++) {
+    const optEl = document.getElementById(`qopt_${qIdx}_${i}`);
+    if(i === q.correct) optEl.classList.add('correct');
+    if(i === oIdx && i !== q.correct) optEl.classList.add('wrong');
+    optEl.style.pointerEvents = 'none';
+  }
+
+  if(oIdx === q.correct) {
+    quizCorrect++;
+    fb.style.background = 'rgba(76,175,80,0.15)';
+    fb.style.border = '1px solid rgba(76,175,80,0.3)';
+    fb.innerHTML = `✅ 正确！${q.explain}`;
+  } else {
+    fb.style.background = 'rgba(244,67,54,0.15)';
+    fb.style.border = '1px solid rgba(244,67,54,0.3)';
+    fb.innerHTML = `❌ 不对哦！正确答案是 ${String.fromCharCode(65+q.correct)}。${q.explain}`;
+  }
+  fb.style.display = 'block';
+  fb.style.borderRadius = '10px';
+  fb.style.padding = '12px';
+
+  // 全部答完
+  if(quizAnswered === quizData.length) {
+    const scoreDiv = document.getElementById('quizScore');
+    scoreDiv.style.display = 'block';
+    const pct = Math.round(quizCorrect/quizData.length*100);
+    document.getElementById('scoreText').textContent = `${quizCorrect}/${quizData.length} 正确 (${pct}%)`;
+
+    if(pct === 100) {
+      document.getElementById('scoreEmoji').textContent = '🔥👑🔥';
+      document.getElementById('scoreComment').textContent = '完美！你已经完全掌握了火眼金睛的秘密！';
+      showAchievement('👑 满分达人 - 全部答对！');
+    } else if(pct >= 60) {
+      document.getElementById('scoreEmoji').textContent = '⭐🔥⭐';
+      document.getElementById('scoreComment').textContent = '很棒！你的火眼金睛已经初具雏形！';
+    } else {
+      document.getElementById('scoreEmoji').textContent = '💪🔥';
+      document.getElementById('scoreComment').textContent = '继续努力，再复习一下卷积和池化的知识吧！';
+    }
+  }
+}
+
+function resetQuiz() {
+  document.getElementById('quizScore').style.display = 'none';
+  initQuiz();
+}
+</script>
+</body>
+</html>
